@@ -280,7 +280,38 @@
             margin-top: 10px;
         }
 
+        .security-banner {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 12px;
+            text-align: center;
+            margin: 20px auto;
+            max-width: 1200px;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+        .security-banner .shield-icon { font-size: 1.4rem; }
+        .security-banner .sifan-credit {
+            margin-left: 16px;
+            padding-left: 16px;
+            border-left: 1px solid rgba(255,255,255,0.4);
+            font-size: 0.9rem;
+            opacity: 0.95;
+        }
+        @media (max-width: 768px) {
+            .security-banner { flex-wrap: wrap; font-size: 0.9rem; padding: 12px 16px; }
+            .security-banner .sifan-credit { margin-left: 0; padding-left: 0; border-left: none; width: 100%; text-align: center; margin-top: 6px; }
+        }
+
         footer { text-align: center; padding: 30px; color: #94a3b8; font-size: 0.9rem; }
+        footer .footer-safe { color: #10b981; font-weight: 500; }
+        footer .footer-author { margin-top: 8px; font-size: 0.85rem; }
 
         @media (max-width: 768px) {
             .container { padding: 12px; }
@@ -296,6 +327,12 @@
         <h1>Excel Smart Merge Tool</h1>
         <p>Upload multiple Excel files, auto-match headers and merge data</p>
     </header>
+
+    <div class="security-banner">
+        <span class="shield-icon">🔒</span>
+        <span>100% Secure &mdash; All data stays on your device, never uploaded to any server</span>
+        <span class="sifan-credit">Made by Sifan</span>
+    </div>
 
     <div class="container">
         <!-- Step 1: Upload Files -->
@@ -381,7 +418,8 @@
     </div>
 
     <footer>
-        <p>Excel Smart Merge Tool - Pure browser-side processing, data never leaves your device</p>
+        <p><span class="footer-safe">🔒 100% Secure &mdash; Pure browser-side processing</span>, data never leaves your device</p>
+        <p class="footer-author">Made by <strong>Sifan</strong> &nbsp;&bull;&nbsp; No server &nbsp;&bull;&nbsp; No upload &nbsp;&bull;&nbsp; No data collection</p>
     </footer>
 
     <script>
