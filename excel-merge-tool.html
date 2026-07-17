@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Excel 智能合并工具</title>
+    <title>Excel Smart Merge Tool</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -293,8 +293,8 @@
 </head>
 <body>
     <header>
-        <h1>Excel 智能合并工具</h1>
-        <p>上传多个 Excel 文件，自动匹配表头并合并数据</p>
+        <h1>Excel Smart Merge Tool</h1>
+        <p>Upload multiple Excel files, auto-match headers and merge data</p>
     </header>
 
     <div class="container">
@@ -302,18 +302,18 @@
         <div class="step-card" id="step1">
             <div class="step-header">
                 <div class="step-num">1</div>
-                <div class="step-title">上传 Excel 文件</div>
-                <div class="step-status" id="step1-status">请上传至少2个文件</div>
+                <div class="step-title">Upload Excel Files</div>
+                <div class="step-status" id="step1-status">Upload at least 2 files</div>
             </div>
             <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
                 <input type="file" id="file-input" accept=".xlsx,.xls" multiple onchange="handleFiles(event)">
                 <div class="upload-icon">📁</div>
-                <div class="upload-text">点击或拖拽上传 Excel 文件</div>
-                <div class="upload-hint">支持 .xlsx / .xls 格式，第一个文件将作为基准表</div>
+                <div class="upload-text">Click or drag to upload Excel files</div>
+                <div class="upload-hint">Supports .xlsx / .xls format. The first file will be used as the base sheet</div>
             </div>
             <div class="file-list" id="file-list"></div>
             <div style="text-align: center; margin-top: 20px;">
-                <button class="btn btn-outline" id="clear-all-btn" onclick="clearAllFiles()" disabled>🗑️ 清空全部</button>
+                <button class="btn btn-outline" id="clear-all-btn" onclick="clearAllFiles()" disabled>🗑️ Clear All</button>
             </div>
         </div>
 
@@ -321,16 +321,16 @@
         <div class="step-card hidden" id="step2">
             <div class="step-header">
                 <div class="step-num">2</div>
-                <div class="step-title">选择工作表</div>
-                <div class="step-status ready" id="step2-status">已就绪</div>
+                <div class="step-title">Select Worksheets</div>
+                <div class="step-status ready" id="step2-status">Ready</div>
             </div>
             <p style="color: #64748b; font-size: 0.95rem; margin-bottom: 15px;">
-                已为每个文件解析出工作表，请确认或调整每个文件要参与合并的工作表：
+                Sheets have been parsed for each file. Please confirm or adjust the sheet to be merged for each file:
             </p>
             <div id="sheet-select-area"></div>
             <div style="text-align: center; margin-top: 25px;">
                 <button class="btn btn-primary" id="preview-btn" onclick="goToPreview()">
-                    <span>🔍</span> 预览匹配情况
+                    <span>🔍</span> Preview Match
                 </button>
             </div>
         </div>
@@ -339,19 +339,19 @@
         <div class="step-card hidden" id="step3">
             <div class="step-header">
                 <div class="step-num">3</div>
-                <div class="step-title">预览与表头匹配</div>
-                <div class="step-status ready" id="step3-status">已就绪</div>
+                <div class="step-title">Preview & Header Match</div>
+                <div class="step-status ready" id="step3-status">Ready</div>
             </div>
             <div id="match-preview-area"></div>
             <div id="preview-tables-area"></div>
             <div style="text-align: center; margin-top: 25px;">
                 <button class="btn btn-primary" id="merge-btn" onclick="performMerge()">
-                    <span>🔄</span> 开始合并
+                    <span>🔄</span> Start Merge
                 </button>
             </div>
             <div class="progress-area hidden" id="progress-area">
                 <div class="progress-label">
-                    <span id="progress-text">准备中...</span>
+                    <span id="progress-text">Preparing...</span>
                     <span id="progress-percent">0%</span>
                 </div>
                 <div class="progress-bar">
@@ -364,24 +364,24 @@
         <div class="step-card hidden" id="step4">
             <div class="step-header">
                 <div class="step-num">4</div>
-                <div class="step-title">合并完成</div>
-                <div class="step-status ready" id="step4-status">已完成</div>
+                <div class="step-title">Merge Complete</div>
+                <div class="step-status ready" id="step4-status">Completed</div>
             </div>
             <div class="summary-card" id="summary"></div>
             <div id="result-preview"></div>
             <div style="text-align: center; margin-top: 25px;">
                 <button class="btn btn-success" onclick="downloadResult()">
-                    <span>⬇️</span> 下载合并后的 Excel
+                    <span>⬇️</span> Download Merged Excel
                 </button>
                 <button class="btn btn-outline" style="margin-left: 12px;" onclick="resetAll()">
-                    <span>🔄</span> 重新开始
+                    <span>🔄</span> Start Over
                 </button>
             </div>
         </div>
     </div>
 
     <footer>
-        <p>Excel 智能合并工具 - 纯浏览器端处理，数据不会上传服务器</p>
+        <p>Excel Smart Merge Tool - Pure browser-side processing, data never leaves your device</p>
     </footer>
 
     <script>
@@ -419,7 +419,7 @@
             const validFiles = files.filter(f => f.name.endsWith('.xlsx') || f.name.endsWith('.xls'));
             if (!validFiles.length) return;
 
-            updateStep1Status('正在解析文件...', 'active');
+            updateStep1Status('Parsing files...', 'active');
 
             for (let i = 0; i < validFiles.length; i++) {
                 const file = validFiles[i];
@@ -453,8 +453,8 @@
                     }
                     fileObj.parsed = true;
                 } catch (err) {
-                    console.error('解析失败:', file.name, err);
-                    fileObj.parseError = '解析失败: ' + err.message;
+                    console.error('Parse failed:', file.name, err);
+                    fileObj.parseError = 'Parse failed: ' + err.message;
                 }
 
                 // Yield to UI
@@ -464,7 +464,7 @@
                 }
             }
 
-            updateStep1Status(uploadedFiles.length + ' 个文件已上传', 'ready');
+            updateStep1Status(uploadedFiles.length + ' file(s) uploaded', 'ready');
             document.getElementById('clear-all-btn').disabled = false;
 
             // Auto-expand step 2 when all files parsed
@@ -495,20 +495,20 @@
             }
             container.innerHTML = uploadedFiles.map((f, idx) => `
                 <div class="file-card ${f.isBase ? 'base-file' : ''}">
-                    <div class="file-badge ${f.isBase ? 'base' : 'append'}">${f.isBase ? '基准表' : '追加表 #' + idx}</div>
+                    <div class="file-badge ${f.isBase ? 'base' : 'append'}">${f.isBase ? 'Base' : 'Append #' + idx}</div>
                     <div class="file-info">
                         <div class="file-name">${escapeHtml(f.name)}</div>
-                        <div class="file-meta">${f.size} · ${f.sheets.length} 个工作表${f.parseError ? ' · <span style="color:#dc2626">' + escapeHtml(f.parseError) + '</span>' : ''}</div>
+                        <div class="file-meta">${f.size} · ${f.sheets.length} sheet(s)${f.parseError ? ' · <span style="color:#dc2626">' + escapeHtml(f.parseError) + '</span>' : ''}</div>
                         ${f.parsed ? `
                         <div class="file-sheets">
-                            <label>选择工作表：</label>
+                            <label>Select Sheet:</label>
                             <select onchange="onSheetChange(${f.id}, this.value)">
                                 ${f.sheets.map(s => `<option value="${escapeHtml(s)}" ${s === f.selectedSheet ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
                             </select>
                         </div>
-                        ` : '<div style="color:#94a3b8;font-size:0.85rem;margin-top:6px;">正在解析...</div>'}
+                        ` : '<div style="color:#94a3b8;font-size:0.85rem;margin-top:6px;">Parsing...</div>'}
                     </div>
-                    <button class="remove-file-btn" onclick="removeFile(${f.id})">移除</button>
+                    <button class="remove-file-btn" onclick="removeFile(${f.id})">Remove</button>
                 </div>
             `).join('');
         }
@@ -538,7 +538,7 @@
             }
             renderFileList();
             if (!uploadedFiles.length) {
-                updateStep1Status('请上传至少2个文件', '');
+                updateStep1Status('Upload at least 2 files', '');
                 document.getElementById('clear-all-btn').disabled = true;
                 hideStep('step2');
                 hideStep('step3');
@@ -551,7 +551,7 @@
         function clearAllFiles() {
             uploadedFiles = [];
             renderFileList();
-            updateStep1Status('请上传至少2个文件', '');
+            updateStep1Status('Upload at least 2 files', '');
             document.getElementById('clear-all-btn').disabled = true;
             hideStep('step2');
             hideStep('step3');
@@ -580,9 +580,9 @@
             }
             area.innerHTML = uploadedFiles.map((f, idx) => `
                 <div class="match-detail-card ${f.isBase ? 'base' : 'append'}">
-                    <div class="match-detail-title">${f.isBase ? '🔷 基准表' : '🟢 追加表 #' + idx}：${escapeHtml(f.name)}</div>
+                    <div class="match-detail-title">${f.isBase ? '🔷 Base' : '🟢 Append #' + idx}：${escapeHtml(f.name)}</div>
                     <div class="match-detail-body">
-                        工作表：${f.sheets.map(s => `<span style="display:inline-block;padding:2px 8px;border-radius:4px;background:${s===f.selectedSheet?'#dbeafe':'#f1f5f9'};margin-right:6px;">${escapeHtml(s)}</span>`).join('')}
+                        Sheets：${f.sheets.map(s => `<span style="display:inline-block;padding:2px 8px;border-radius:4px;background:${s===f.selectedSheet?'#dbeafe':'#f1f5f9'};margin-right:6px;">${escapeHtml(s)}</span>`).join('')}
                     </div>
                 </div>
             `).join('');
@@ -591,12 +591,12 @@
         // ==================== Step 3: Preview ====================
         function goToPreview() {
             if (uploadedFiles.length < 2) {
-                alert('请至少上传 2 个文件');
+                alert('Please upload at least 2 files');
                 return;
             }
             const baseFile = uploadedFiles[0];
             if (!baseFile.data || !baseFile.data.length) {
-                alert('基准表没有数据');
+                alert('Base sheet has no data');
                 return;
             }
             showStep('step3');
@@ -613,13 +613,13 @@
             // Base file info
             html += `
                 <div class="match-detail-card base">
-                    <div class="match-detail-title">🔷 基准表：${escapeHtml(baseFile.name)} — ${escapeHtml(baseFile.selectedSheet)}</div>
+                    <div class="match-detail-title">🔷 Base：${escapeHtml(baseFile.name)} — ${escapeHtml(baseFile.selectedSheet)}</div>
                     <div class="match-detail-body">
                         <div class="match-info" style="margin:10px 0 0 0;">
-                            <div class="match-badge total">基准列数: ${baseHeaders.length}</div>
-                            <div class="match-badge total">基准行数: ${baseRows}</div>
+                            <div class="match-badge total">Base Columns: ${baseHeaders.length}</div>
+                            <div class="match-badge total">Base Rows: ${baseRows}</div>
                         </div>
-                        <div style="margin-top:8px;color:#475569;">表头：${baseHeaders.map(h => `<code style="background:#e2e8f0;padding:2px 6px;border-radius:4px;">${escapeHtml(String(h))}</code>`).join(' ')}</div>
+                        <div style="margin-top:8px;color:#475569;">Headers：${baseHeaders.map(h => `<code style="background:#e2e8f0;padding:2px 6px;border-radius:4px;">${escapeHtml(String(h))}</code>`).join(' ')}</div>
                     </div>
                 </div>
             `;
@@ -644,16 +644,16 @@
 
                 html += `
                     <div class="match-detail-card append">
-                        <div class="match-detail-title">🟢 追加表 #${i}：${escapeHtml(f.name)} — ${escapeHtml(f.selectedSheet)}</div>
+                        <div class="match-detail-title">🟢 Append #${i}：${escapeHtml(f.name)} — ${escapeHtml(f.selectedSheet)}</div>
                         <div class="match-detail-body">
                             <div class="match-info" style="margin:10px 0 0 0;">
-                                <div class="match-badge total">列数: ${headers.length}</div>
-                                <div class="match-badge total">行数: ${rows}</div>
-                                <div class="match-badge matched">✅ 匹配列: ${matched.length}</div>
-                                ${unmatched.length > 0 ? `<div class="match-badge unmatched">❌ 忽略列: ${unmatched.length}</div>` : ''}
-                                ${matched.length === 0 ? `<div class="match-badge warn">⚠️ 无匹配列</div>` : ''}
+                                <div class="match-badge total">Columns: ${headers.length}</div>
+                                <div class="match-badge total">Rows: ${rows}</div>
+                                <div class="match-badge matched">✅ Matched: ${matched.length}</div>
+                                ${unmatched.length > 0 ? `<div class="match-badge unmatched">❌ Ignored: ${unmatched.length}</div>` : ''}
+                                ${matched.length === 0 ? `<div class="match-badge warn">⚠️ No matched columns</div>` : ''}
                             </div>
-                            ${unmatched.length > 0 ? `<div style="margin-top:8px;color:#991b1b;font-size:0.85rem;">忽略列：${unmatched.map(h => escapeHtml(String(h))).join('、')}</div>` : ''}
+                            ${unmatched.length > 0 ? `<div style="margin-top:8px;color:#991b1b;font-size:0.85rem;">Ignored columns：${unmatched.map(h => escapeHtml(String(h))).join('、')}</div>` : ''}
                         </div>
                     </div>
                 `;
@@ -662,13 +662,13 @@
             document.getElementById('match-preview-area').innerHTML = html;
 
             // Preview tables (first file up to 20 rows, one append file up to 20 rows)
-            let previewHtml = '<div style="margin-top:20px;"><h4 style="margin-bottom:12px;color:#1e293b;">数据预览（最多前20行）</h4>';
-            previewHtml += `<div style="margin-bottom:8px;font-size:0.9rem;color:#64748b;">🔷 基准表：${escapeHtml(baseFile.name)}</div>`;
+            let previewHtml = '<div style="margin-top:20px;"><h4 style="margin-bottom:12px;color:#1e293b;">Data Preview (up to first 20 rows)</h4>';
+            previewHtml += `<div style="margin-bottom:8px;font-size:0.9rem;color:#64748b;">🔷 Base：${escapeHtml(baseFile.name)}</div>`;
             previewHtml += renderTable(baseFile.data, 20);
 
             if (uploadedFiles.length > 1) {
                 const f2 = uploadedFiles[1];
-                previewHtml += `<div style="margin:20px 0 8px;font-size:0.9rem;color:#64748b;">🟢 追加表示例：${escapeHtml(f2.name)}</div>`;
+                previewHtml += `<div style="margin:20px 0 8px;font-size:0.9rem;color:#64748b;">🟢 Append Example：${escapeHtml(f2.name)}</div>`;
                 previewHtml += renderTable(f2.data, 20);
             }
             previewHtml += '</div>';
@@ -676,7 +676,7 @@
         }
 
         function renderTable(rows, maxRows) {
-            if (!rows || !rows.length) return '<p style="color:#94a3b8">无数据</p>';
+            if (!rows || !rows.length) return '<p style="color:#94a3b8">No data</p>';
             const display = rows.slice(0, maxRows);
             let html = '<div class="table-preview"><table><thead><tr>';
             const colCount = Math.max(...display.map(r => r.length));
@@ -693,7 +693,7 @@
             }
             html += '</tbody></table></div>';
             if (rows.length > maxRows) {
-                html += '<p style="text-align:center;color:#94a3b8;font-size:0.85rem;margin-top:8px">... 还有 ' + (rows.length - maxRows) + ' 行未显示</p>';
+                html += '<p style="text-align:center;color:#94a3b8;font-size:0.85rem;margin-top:8px">... ' + (rows.length - maxRows) + ' more rows not shown</p>';
             }
             return html;
         }
@@ -707,7 +707,7 @@
             const progressFill = document.getElementById('progress-fill');
 
             btn.disabled = true;
-            btn.textContent = '合并中...';
+            btn.textContent = 'Merging...';
             progressArea.classList.remove('hidden');
 
             const baseFile = uploadedFiles[0];
@@ -720,7 +720,7 @@
             mergedData.push(baseHeaders.slice());
 
             // Add base data
-            updateProgress(5, '正在读取基准表...');
+            updateProgress(5, 'Reading base sheet...');
             await yieldToUI();
 
             const baseDataRows = baseFile.data.slice(1);
@@ -731,7 +731,7 @@
                 }
                 mergedData.push(row);
                 if (i % 500 === 0) {
-                    updateProgress(5 + Math.round((i / baseDataRows.length) * 20), '正在读取基准表...');
+                    updateProgress(5 + Math.round((i / baseDataRows.length) * 20), 'Reading base sheet...');
                     await yieldToUI();
                 }
             }
@@ -745,7 +745,7 @@
                 const f = uploadedFiles[fi];
                 const progressBase = 25 + Math.round(((fi - 1) / totalAppendFiles) * 60);
 
-                updateProgress(progressBase, `正在处理 ${escapeHtml(f.name)}...`);
+                updateProgress(progressBase, 'Processing ' + escapeHtml(f.name) + '...');
                 await yieldToUI();
 
                 if (!f.data || f.data.length < 1) continue;
@@ -778,19 +778,30 @@
 
                     if (ri % 500 === 0) {
                         const pct = progressBase + Math.round((ri / dataRows.length) * (60 / totalAppendFiles));
-                        updateProgress(pct, `正在处理 ${escapeHtml(f.name)}...`);
+                        updateProgress(pct, 'Processing ' + escapeHtml(f.name) + '...');
                         await yieldToUI();
                     }
                 }
             }
 
-            updateProgress(90, '正在生成 Excel...');
+            updateProgress(90, 'Generating Excel...');
             await yieldToUI();
 
-            // Create workbook
+            // Create workbook preserving all sheets from the first file
             mergedWorkbook = XLSX.utils.book_new();
-            const ws = XLSX.utils.aoa_to_sheet(mergedData);
-            XLSX.utils.book_append_sheet(mergedWorkbook, ws, '合并结果');
+
+            // Iterate through all sheets in the base file
+            baseFile.workbook.SheetNames.forEach(sheetName => {
+                if (sheetName === baseFile.selectedSheet) {
+                    // This is the selected sheet, replace with merged data
+                    const ws = XLSX.utils.aoa_to_sheet(mergedData);
+                    XLSX.utils.book_append_sheet(mergedWorkbook, ws, sheetName);
+                } else {
+                    // Other sheets, keep as-is
+                    const ws = baseFile.workbook.Sheets[sheetName];
+                    XLSX.utils.book_append_sheet(mergedWorkbook, ws, sheetName);
+                }
+            });
 
             // Stats
             mergeStats = {
@@ -803,7 +814,7 @@
                 ignoredCols: [...new Set(totalIgnoredCols)].length
             };
 
-            updateProgress(100, '完成！');
+            updateProgress(100, 'Complete!');
             await yieldToUI();
 
             showSummary();
@@ -812,7 +823,7 @@
 
             // Reset button
             btn.disabled = false;
-            btn.innerHTML = '<span>🔄</span> 开始合并';
+            btn.innerHTML = '<span>🔄</span> Start Merge';
             setTimeout(() => {
                 progressArea.classList.add('hidden');
                 progressFill.style.width = '0%';
@@ -833,21 +844,22 @@
         function showSummary() {
             const s = mergeStats;
             let html = '<div class="summary-grid">';
-            html += `<div class="summary-item"><div class="summary-value">${s.totalFiles}</div><div class="summary-label">总文件数</div></div>`;
-            html += `<div class="summary-item"><div class="summary-value">${s.baseRows.toLocaleString()}</div><div class="summary-label">基准表行数</div></div>`;
-            html += `<div class="summary-item"><div class="summary-value">${s.appendRows.toLocaleString()}</div><div class="summary-label">追加行数</div></div>`;
-            html += `<div class="summary-item"><div class="summary-value">${s.totalRows.toLocaleString()}</div><div class="summary-label">合并后总行数</div></div>`;
-            html += `<div class="summary-item"><div class="summary-value">${s.baseColCount}</div><div class="summary-label">基准列数</div></div>`;
-            html += `<div class="summary-item"><div class="summary-value">${s.matchedCols}</div><div class="summary-label">匹配列数</div></div>`;
-            html += `<div class="summary-item"><div class="summary-value">${s.ignoredCols}</div><div class="summary-label">忽略列数</div></div>`;
+            html += `<div class="summary-item"><div class="summary-value">${s.totalFiles}</div><div class="summary-label">Total Files</div></div>`;
+            html += `<div class="summary-item"><div class="summary-value">${s.baseRows.toLocaleString()}</div><div class="summary-label">Base Rows</div></div>`;
+            html += `<div class="summary-item"><div class="summary-value">${s.appendRows.toLocaleString()}</div><div class="summary-label">Appended Rows</div></div>`;
+            html += `<div class="summary-item"><div class="summary-value">${s.totalRows.toLocaleString()}</div><div class="summary-label">Total Rows After Merge</div></div>`;
+            html += `<div class="summary-item"><div class="summary-value">${s.baseColCount}</div><div class="summary-label">Base Columns</div></div>`;
+            html += `<div class="summary-item"><div class="summary-value">${s.matchedCols}</div><div class="summary-label">Matched Columns</div></div>`;
+            html += `<div class="summary-item"><div class="summary-value">${s.ignoredCols}</div><div class="summary-label">Ignored Columns</div></div>`;
             html += '</div>';
             document.getElementById('summary').innerHTML = html;
         }
 
         function showResultPreview() {
             if (!mergedWorkbook) return;
-            const rows = XLSX.utils.sheet_to_json(mergedWorkbook.Sheets['合并结果'], { header: 1 });
-            let html = '<div style="margin-top:25px;"><h4 style="margin-bottom:12px;">合并结果预览（前15行）</h4>';
+            const baseFile = uploadedFiles[0];
+            const rows = XLSX.utils.sheet_to_json(mergedWorkbook.Sheets[baseFile.selectedSheet], { header: 1 });
+            let html = '<div style="margin-top:25px;"><h4 style="margin-bottom:12px;">Merged Result Preview (first 15 rows)</h4>';
             html += renderTable(rows, 16);
             html += '</div>';
             document.getElementById('result-preview').innerHTML = html;
@@ -880,7 +892,7 @@
             document.getElementById('summary').innerHTML = '';
             document.getElementById('result-preview').innerHTML = '';
 
-            updateStep1Status('请上传至少2个文件', '');
+            updateStep1Status('Upload at least 2 files', '');
             document.getElementById('clear-all-btn').disabled = true;
 
             hideStep('step2');
