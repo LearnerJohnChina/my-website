@@ -130,6 +130,60 @@
             border-color: #2563eb;
             box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
         }
+        .sheet-checkboxes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .sheet-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            background: white;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        .sheet-checkbox:hover {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+        .sheet-checkbox input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #2563eb;
+            cursor: pointer;
+        }
+        .sheet-checkbox input[type="radio"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #2563eb;
+            cursor: pointer;
+        }
+        .sheet-checkbox input:checked + span {
+            font-weight: 600;
+            color: #2563eb;
+        }
+        .sheet-checkbox:has(input:checked) {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+        .select-all-btn {
+            margin-left: 8px;
+            padding: 3px 10px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            background: white;
+            color: #2563eb;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .select-all-btn:hover { border-color: #2563eb; background: #eff6ff; }
         .remove-file-btn {
             padding: 6px 12px;
             border-radius: 6px;
@@ -346,7 +400,7 @@
                 <input type="file" id="file-input" accept=".xlsx,.xls" multiple onchange="handleFiles(event)">
                 <div class="upload-icon">📁</div>
                 <div class="upload-text">Click or drag to upload Excel files</div>
-                <div class="upload-hint">Supports .xlsx / .xls format. The first file will be used as the base sheet</div>
+                <div class="upload-hint">Supports .xlsx / .xls · First file is the base · After upload, check multiple sheets per file to merge them in one go</div>
             </div>
             <div class="file-list" id="file-list"></div>
             <div style="text-align: center; margin-top: 20px;">
@@ -362,7 +416,7 @@
                 <div class="step-status ready" id="step2-status">Ready</div>
             </div>
             <p style="color: #64748b; font-size: 0.95rem; margin-bottom: 15px;">
-                Sheets have been parsed for each file. Please confirm or adjust the sheet to be merged for each file:
+                Sheets have been parsed for each file. Please check one or more sheets to merge for each file:
             </p>
             <div id="sheet-select-area"></div>
             <div style="text-align: center; margin-top: 25px;">
@@ -424,7 +478,7 @@
 
     <script>
         // ==================== State ====================
-        let uploadedFiles = []; // { id, file, workbook, sheets: [], selectedSheet, data: [[]], name, size, isBase, parsed: bool }
+        let uploadedFiles = []; // { id, file, workbook, sheets: [], selectedSheets: [], dataMap: {}, name, size, isBase, parsed: bool }
         let mergedWorkbook = null;
         let mergeStats = null;
         let nextFileId = 1;
@@ -444,6 +498,16 @@
                 f.name.endsWith('.xlsx') || f.name.endsWith('.xls')
             );
             if (files.length) processNewFiles(files);
+        });
+
+        // Delegated sheet selection — robust for sheet names containing quotes/special chars
+        document.getElementById('file-list').addEventListener('change', e => {
+            const t = e.target;
+            if (!t.matches || !t.matches('input[data-sheet]')) return;
+            const fileId = Number(t.dataset.fileId);
+            const sheetName = t.dataset.sheet;
+            if (t.type === 'radio') onBaseSheetChange(fileId, sheetName);
+            else onSheetToggle(fileId, sheetName);
         });
 
         // ==================== File Upload ====================
@@ -470,8 +534,8 @@
                     parsed: false,
                     workbook: null,
                     sheets: [],
-                    selectedSheet: '',
-                    data: null
+                    selectedSheets: [],
+                    dataMap: {}
                 };
 
                 uploadedFiles.push(fileObj);
@@ -482,13 +546,13 @@
                     const data = new Uint8Array(buffer);
                     fileObj.workbook = XLSX.read(data, { type: 'array' });
                     fileObj.sheets = fileObj.workbook.SheetNames.slice();
-                    fileObj.selectedSheet = fileObj.sheets[0] || '';
-                    if (fileObj.selectedSheet) {
-                        fileObj.data = XLSX.utils.sheet_to_json(
-                            fileObj.workbook.Sheets[fileObj.selectedSheet],
+                    fileObj.selectedSheets = fileObj.sheets.length ? [fileObj.sheets[0]] : [];
+                    fileObj.sheets.forEach(sheetName => {
+                        fileObj.dataMap[sheetName] = XLSX.utils.sheet_to_json(
+                            fileObj.workbook.Sheets[sheetName],
                             { header: 1, defval: '' }
                         );
-                    }
+                    });
                     fileObj.parsed = true;
                 } catch (err) {
                     console.error('Parse failed:', file.name, err);
@@ -536,13 +600,31 @@
                     <div class="file-badge ${f.isBase ? 'base' : 'append'}">${f.isBase ? 'Base' : 'Append #' + idx}</div>
                     <div class="file-info">
                         <div class="file-name">${escapeHtml(f.name)}</div>
-                        <div class="file-meta">${f.size} · ${f.sheets.length} sheet(s)${f.parseError ? ' · <span style="color:#dc2626">' + escapeHtml(f.parseError) + '</span>' : ''}</div>
+                        <div class="file-meta">${f.size} · ${f.sheets.length} sheet(s) · ${f.selectedSheets.length} selected${f.parseError ? ' · <span style="color:#dc2626">' + escapeHtml(f.parseError) + '</span>' : ''}</div>
                         ${f.parsed ? `
                         <div class="file-sheets">
-                            <label>Select Sheet:</label>
-                            <select onchange="onSheetChange(${f.id}, this.value)">
-                                ${f.sheets.map(s => `<option value="${escapeHtml(s)}" ${s === f.selectedSheet ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
-                            </select>
+                            ${f.isBase ? `
+                            <label>Base Sheet (only one):</label>
+                            <div class="sheet-checkboxes">
+                                ${f.sheets.map(s => `
+                                    <label class="sheet-checkbox sheet-radio">
+                                        <input type="radio" name="base-sheet-${f.id}" data-file-id="${f.id}" data-sheet="${escapeHtml(s)}" ${f.selectedSheets[0] === s ? 'checked' : ''}>
+                                        <span>${escapeHtml(s)}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                            ` : `
+                            <label>Select Sheet(s) to merge (multi-select):</label>
+                            ${f.sheets.length > 1 ? `<button type="button" class="select-all-btn" onclick="selectAllSheets(${f.id})">${f.selectedSheets.length === f.sheets.length ? '✕ Deselect all' : '☑ Select all ' + f.sheets.length + ' sheets'}</button>` : ''}
+                            <div class="sheet-checkboxes">
+                                ${f.sheets.map(s => `
+                                    <label class="sheet-checkbox">
+                                        <input type="checkbox" data-file-id="${f.id}" data-sheet="${escapeHtml(s)}" ${f.selectedSheets.includes(s) ? 'checked' : ''}>
+                                        <span>${escapeHtml(s)}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                            `}
                         </div>
                         ` : '<div style="color:#94a3b8;font-size:0.85rem;margin-top:6px;">Parsing...</div>'}
                     </div>
@@ -552,20 +634,50 @@
         }
 
         function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
-        function onSheetChange(fileId, sheetName) {
+        function onBaseSheetChange(fileId, sheetName) {
             const fileObj = uploadedFiles.find(f => f.id === fileId);
             if (!fileObj || !fileObj.workbook) return;
-            fileObj.selectedSheet = sheetName;
-            fileObj.data = XLSX.utils.sheet_to_json(
-                fileObj.workbook.Sheets[sheetName],
-                { header: 1, defval: '' }
-            );
+            fileObj.selectedSheets = [sheetName];
             renderFileList();
+            renderSheetSelectArea();
+        }
+
+        function onSheetToggle(fileId, sheetName) {
+            const fileObj = uploadedFiles.find(f => f.id === fileId);
+            if (!fileObj || !fileObj.workbook) return;
+
+            const idx = fileObj.selectedSheets.indexOf(sheetName);
+            if (idx > -1) {
+                // Prevent unchecking the last sheet
+                if (fileObj.selectedSheets.length > 1) {
+                    fileObj.selectedSheets.splice(idx, 1);
+                }
+            } else {
+                fileObj.selectedSheets.push(sheetName);
+            }
+            renderFileList();
+            renderSheetSelectArea();
+        }
+
+        function selectAllSheets(fileId) {
+            const fileObj = uploadedFiles.find(f => f.id === fileId);
+            if (!fileObj || !fileObj.workbook) return;
+            if (fileObj.selectedSheets.length === fileObj.sheets.length) {
+                // Keep at least one sheet selected
+                fileObj.selectedSheets = fileObj.sheets.length ? [fileObj.sheets[0]] : [];
+            } else {
+                fileObj.selectedSheets = fileObj.sheets.slice();
+            }
+            renderFileList();
+            renderSheetSelectArea();
         }
 
         function removeFile(fileId) {
@@ -620,7 +732,8 @@
                 <div class="match-detail-card ${f.isBase ? 'base' : 'append'}">
                     <div class="match-detail-title">${f.isBase ? '🔷 Base' : '🟢 Append #' + idx}：${escapeHtml(f.name)}</div>
                     <div class="match-detail-body">
-                        Sheets：${f.sheets.map(s => `<span style="display:inline-block;padding:2px 8px;border-radius:4px;background:${s===f.selectedSheet?'#dbeafe':'#f1f5f9'};margin-right:6px;">${escapeHtml(s)}</span>`).join('')}
+                        Sheets：${f.sheets.map(s => `<span style="display:inline-block;padding:2px 8px;border-radius:4px;background:${f.selectedSheets.includes(s)?'#dbeafe':'#f1f5f9'};margin-right:6px;">${escapeHtml(s)}</span>`).join('')}
+                        ${!f.isBase ? `<div style="margin-top:6px;font-size:0.85rem;color:#64748b;">Selected sheets: ${f.selectedSheets.map(s => escapeHtml(s)).join(', ')}</div>` : ''}
                     </div>
                 </div>
             `).join('');
@@ -633,7 +746,9 @@
                 return;
             }
             const baseFile = uploadedFiles[0];
-            if (!baseFile.data || !baseFile.data.length) {
+            const baseSheet = baseFile.selectedSheets[0];
+            const baseData = baseFile.dataMap[baseSheet];
+            if (!baseData || !baseData.length) {
                 alert('Base sheet has no data');
                 return;
             }
@@ -643,15 +758,17 @@
 
         function renderMatchPreview() {
             const baseFile = uploadedFiles[0];
-            const baseHeaders = baseFile.data[0] || [];
-            const baseRows = baseFile.data.length - 1;
+            const baseSheet = baseFile.selectedSheets[0];
+            const baseData = baseFile.dataMap[baseSheet];
+            const baseHeaders = baseData[0] || [];
+            const baseRows = baseData.length - 1;
 
             let html = '';
 
             // Base file info
             html += `
                 <div class="match-detail-card base">
-                    <div class="match-detail-title">🔷 Base：${escapeHtml(baseFile.name)} — ${escapeHtml(baseFile.selectedSheet)}</div>
+                    <div class="match-detail-title">🔷 Base：${escapeHtml(baseFile.name)} — ${escapeHtml(baseSheet)}</div>
                     <div class="match-detail-body">
                         <div class="match-info" style="margin:10px 0 0 0;">
                             <div class="match-badge total">Base Columns: ${baseHeaders.length}</div>
@@ -662,52 +779,66 @@
                 </div>
             `;
 
-            // Each append file
-            let totalAppendRows = 0;
-            let globalMatched = new Set();
-            let globalUnmatched = [];
-
+            // Each selected sheet of each append file gets its own match card
             for (let i = 1; i < uploadedFiles.length; i++) {
                 const f = uploadedFiles[i];
-                const headers = (f.data && f.data[0]) ? f.data[0] : [];
-                const rows = f.data ? f.data.length - 1 : 0;
-                totalAppendRows += rows;
 
-                const matched = headers.filter(h => baseHeaders.includes(h));
-                const unmatched = headers.filter(h => !baseHeaders.includes(h));
-                matched.forEach(h => globalMatched.add(h));
-                globalUnmatched.push(...unmatched);
+                for (const sheetName of f.selectedSheets) {
+                    const sheetData = f.dataMap[sheetName];
 
-                const hasWarnings = unmatched.length > 0 || matched.length === 0;
-
-                html += `
+                    if (!sheetData || sheetData.length < 1) {
+                        html += `
                     <div class="match-detail-card append">
-                        <div class="match-detail-title">🟢 Append #${i}：${escapeHtml(f.name)} — ${escapeHtml(f.selectedSheet)}</div>
+                        <div class="match-detail-title">🟢 Append #${i}：${escapeHtml(f.name)} — ${escapeHtml(sheetName)}</div>
                         <div class="match-detail-body">
                             <div class="match-info" style="margin:10px 0 0 0;">
-                                <div class="match-badge total">Columns: ${headers.length}</div>
-                                <div class="match-badge total">Rows: ${rows}</div>
-                                <div class="match-badge matched">✅ Matched: ${matched.length}</div>
-                                ${unmatched.length > 0 ? `<div class="match-badge unmatched">❌ Ignored: ${unmatched.length}</div>` : ''}
-                                ${matched.length === 0 ? `<div class="match-badge warn">⚠️ No matched columns</div>` : ''}
+                                <div class="match-badge warn">⚠️ Empty sheet, will be skipped</div>
                             </div>
-                            ${unmatched.length > 0 ? `<div style="margin-top:8px;color:#991b1b;font-size:0.85rem;">Ignored columns：${unmatched.map(h => escapeHtml(String(h))).join('、')}</div>` : ''}
                         </div>
                     </div>
-                `;
+                        `;
+                        continue;
+                    }
+
+                    const headers = sheetData[0] || [];
+                    const rows = sheetData.length - 1;
+                    const sheetMatched = [];
+                    const sheetUnmatched = [];
+                    headers.forEach(h => {
+                        if (baseHeaders.includes(h)) sheetMatched.push(h);
+                        else sheetUnmatched.push(h);
+                    });
+
+                    html += `
+                    <div class="match-detail-card append">
+                        <div class="match-detail-title">🟢 Append #${i}：${escapeHtml(f.name)} — ${escapeHtml(sheetName)}</div>
+                        <div class="match-detail-body">
+                            <div class="match-info" style="margin:10px 0 0 0;">
+                                <div class="match-badge total">Rows: ${rows}</div>
+                                <div class="match-badge matched">✅ Matched: ${sheetMatched.length}</div>
+                                ${sheetUnmatched.length > 0 ? `<div class="match-badge unmatched">❌ Ignored: ${sheetUnmatched.length}</div>` : ''}
+                                ${sheetMatched.length === 0 ? `<div class="match-badge warn">⚠️ No matched columns</div>` : ''}
+                            </div>
+                            ${sheetUnmatched.length > 0 ? `<div style="margin-top:8px;color:#991b1b;font-size:0.85rem;">Ignored columns：${sheetUnmatched.map(h => escapeHtml(String(h))).join('、')}</div>` : ''}
+                        </div>
+                    </div>
+                    `;
+                }
             }
 
             document.getElementById('match-preview-area').innerHTML = html;
 
-            // Preview tables (first file up to 20 rows, one append file up to 20 rows)
+            // Preview tables (first file up to 20 rows, one append file first selected sheet up to 20 rows)
             let previewHtml = '<div style="margin-top:20px;"><h4 style="margin-bottom:12px;color:#1e293b;">Data Preview (up to first 20 rows)</h4>';
-            previewHtml += `<div style="margin-bottom:8px;font-size:0.9rem;color:#64748b;">🔷 Base：${escapeHtml(baseFile.name)}</div>`;
-            previewHtml += renderTable(baseFile.data, 20);
+            previewHtml += `<div style="margin-bottom:8px;font-size:0.9rem;color:#64748b;">🔷 Base：${escapeHtml(baseFile.name)} — ${escapeHtml(baseSheet)}</div>`;
+            previewHtml += renderTable(baseData, 20);
 
             if (uploadedFiles.length > 1) {
                 const f2 = uploadedFiles[1];
-                previewHtml += `<div style="margin:20px 0 8px;font-size:0.9rem;color:#64748b;">🟢 Append Example：${escapeHtml(f2.name)}</div>`;
-                previewHtml += renderTable(f2.data, 20);
+                const firstSheet = f2.selectedSheets[0];
+                const firstData = f2.dataMap[firstSheet];
+                previewHtml += `<div style="margin:20px 0 8px;font-size:0.9rem;color:#64748b;">🟢 Append Example：${escapeHtml(f2.name)} — ${escapeHtml(firstSheet)}</div>`;
+                previewHtml += renderTable(firstData, 20);
             }
             previewHtml += '</div>';
             document.getElementById('preview-tables-area').innerHTML = previewHtml;
@@ -749,8 +880,15 @@
             progressArea.classList.remove('hidden');
 
             const baseFile = uploadedFiles[0];
-            const baseHeaders = baseFile.data[0] || [];
-            const totalAppendFiles = uploadedFiles.length - 1;
+            const baseSheet = baseFile.selectedSheets[0];
+            const baseData = baseFile.dataMap[baseSheet];
+            const baseHeaders = baseData[0] || [];
+
+            // Count total selected sheets across all append files for progress
+            let totalSelectedSheets = 0;
+            for (let fi = 1; fi < uploadedFiles.length; fi++) {
+                totalSelectedSheets += uploadedFiles[fi].selectedSheets.length;
+            }
 
             // Build merged data array
             let mergedData = [];
@@ -761,7 +899,7 @@
             updateProgress(5, 'Reading base sheet...');
             await yieldToUI();
 
-            const baseDataRows = baseFile.data.slice(1);
+            const baseDataRows = baseData.slice(1);
             for (let i = 0; i < baseDataRows.length; i++) {
                 const row = [];
                 for (let c = 0; c < baseHeaders.length; c++) {
@@ -777,48 +915,58 @@
             let totalAppendRows = 0;
             let totalMatchedCols = new Set();
             let totalIgnoredCols = [];
+            let processedSheets = 0;
+            let mergedSheetCount = 1; // the base sheet
 
             // Process each append file
             for (let fi = 1; fi < uploadedFiles.length; fi++) {
                 const f = uploadedFiles[fi];
-                const progressBase = 25 + Math.round(((fi - 1) / totalAppendFiles) * 60);
 
-                updateProgress(progressBase, 'Processing ' + escapeHtml(f.name) + '...');
-                await yieldToUI();
-
-                if (!f.data || f.data.length < 1) continue;
-
-                const headers = f.data[0] || [];
-                const dataRows = f.data.slice(1);
-
-                // Build column mapping: index in append -> index in base (or -1)
-                const colMap = [];
-                headers.forEach((h, idx) => {
-                    const baseIdx = baseHeaders.indexOf(h);
-                    colMap.push(baseIdx);
-                    if (baseIdx !== -1) {
-                        totalMatchedCols.add(h);
-                    } else {
-                        totalIgnoredCols.push(h);
+                for (const sheetName of f.selectedSheets) {
+                    const sheetData = f.dataMap[sheetName];
+                    if (!sheetData || sheetData.length < 1) {
+                        processedSheets++;
+                        continue;
                     }
-                });
 
-                for (let ri = 0; ri < dataRows.length; ri++) {
-                    const newRow = new Array(baseHeaders.length).fill('');
-                    for (let ci = 0; ci < headers.length; ci++) {
-                        const baseIdx = colMap[ci];
+                    const progressBase = 25 + Math.round((processedSheets / totalSelectedSheets) * 60);
+                    updateProgress(progressBase, 'Processing ' + f.name + ' — ' + sheetName + '...');
+                    await yieldToUI();
+
+                    const headers = sheetData[0] || [];
+                    const dataRows = sheetData.slice(1);
+
+                    // Build column mapping: index in append -> index in base (or -1)
+                    const colMap = [];
+                    headers.forEach((h, idx) => {
+                        const baseIdx = baseHeaders.indexOf(h);
+                        colMap.push(baseIdx);
                         if (baseIdx !== -1) {
-                            newRow[baseIdx] = dataRows[ri][ci] ?? '';
+                            totalMatchedCols.add(h);
+                        } else {
+                            totalIgnoredCols.push(h);
+                        }
+                    });
+
+                    for (let ri = 0; ri < dataRows.length; ri++) {
+                        const newRow = new Array(baseHeaders.length).fill('');
+                        for (let ci = 0; ci < headers.length; ci++) {
+                            const baseIdx = colMap[ci];
+                            if (baseIdx !== -1) {
+                                newRow[baseIdx] = dataRows[ri][ci] ?? '';
+                            }
+                        }
+                        mergedData.push(newRow);
+                        totalAppendRows++;
+
+                        if (ri % 500 === 0) {
+                            const pct = progressBase + Math.round((ri / dataRows.length) * (60 / totalSelectedSheets));
+                            updateProgress(pct, 'Processing ' + f.name + ' — ' + sheetName + '...');
+                            await yieldToUI();
                         }
                     }
-                    mergedData.push(newRow);
-                    totalAppendRows++;
-
-                    if (ri % 500 === 0) {
-                        const pct = progressBase + Math.round((ri / dataRows.length) * (60 / totalAppendFiles));
-                        updateProgress(pct, 'Processing ' + escapeHtml(f.name) + '...');
-                        await yieldToUI();
-                    }
+                    processedSheets++;
+                    mergedSheetCount++;
                 }
             }
 
@@ -830,7 +978,7 @@
 
             // Iterate through all sheets in the base file
             baseFile.workbook.SheetNames.forEach(sheetName => {
-                if (sheetName === baseFile.selectedSheet) {
+                if (sheetName === baseSheet) {
                     // This is the selected sheet, replace with merged data
                     const ws = XLSX.utils.aoa_to_sheet(mergedData);
                     XLSX.utils.book_append_sheet(mergedWorkbook, ws, sheetName);
@@ -844,6 +992,7 @@
             // Stats
             mergeStats = {
                 totalFiles: uploadedFiles.length,
+                mergedSheets: mergedSheetCount,
                 baseRows: baseDataRows.length,
                 appendRows: totalAppendRows,
                 totalRows: mergedData.length - 1,
@@ -883,6 +1032,7 @@
             const s = mergeStats;
             let html = '<div class="summary-grid">';
             html += `<div class="summary-item"><div class="summary-value">${s.totalFiles}</div><div class="summary-label">Total Files</div></div>`;
+            html += `<div class="summary-item"><div class="summary-value">${s.mergedSheets}</div><div class="summary-label">Sheets Merged</div></div>`;
             html += `<div class="summary-item"><div class="summary-value">${s.baseRows.toLocaleString()}</div><div class="summary-label">Base Rows</div></div>`;
             html += `<div class="summary-item"><div class="summary-value">${s.appendRows.toLocaleString()}</div><div class="summary-label">Appended Rows</div></div>`;
             html += `<div class="summary-item"><div class="summary-value">${s.totalRows.toLocaleString()}</div><div class="summary-label">Total Rows After Merge</div></div>`;
@@ -896,7 +1046,8 @@
         function showResultPreview() {
             if (!mergedWorkbook) return;
             const baseFile = uploadedFiles[0];
-            const rows = XLSX.utils.sheet_to_json(mergedWorkbook.Sheets[baseFile.selectedSheet], { header: 1 });
+            const baseSheet = baseFile.selectedSheets[0];
+            const rows = XLSX.utils.sheet_to_json(mergedWorkbook.Sheets[baseSheet], { header: 1 });
             let html = '<div style="margin-top:25px;"><h4 style="margin-bottom:12px;">Merged Result Preview (first 15 rows)</h4>';
             html += renderTable(rows, 16);
             html += '</div>';
